@@ -30,6 +30,23 @@ def test_signals(kind, params, prices, expected):
     assert result["status"] == ("signal" if expected else "no_signal")
 
 
+def test_ma200_band_only_alerts_on_a_new_side():
+    data = bars([100] * 200 + [102, 100, 102, 98, 100, 98, 102])
+    results = [evaluate_rule("ma200_band", {}, data[:end]) for end in range(201, len(data) + 1)]
+    assert [r["triggers"] for r in results] == [["up"], [], [], ["down"], [], [], ["up"]]
+    assert [r["side"] for r in results] == ["up", "up", "up", "down", "down", "down", "up"]
+    assert results[0]["values"]["sma"] == 100.01
+    assert results[0]["values"]["gapPct"] == pytest.approx((102 / 100.01 - 1) * 100)
+
+
+@pytest.mark.parametrize("offset", [1, -1])
+def test_ma200_band_exact_boundary_keeps_previous_side(offset):
+    prices = [100, 100 - offset] + [100] * 198 + [100 + offset]
+    result = evaluate_rule("ma200_band", {}, bars(prices))
+    assert result["values"]["gapPct"] == offset
+    assert result["triggers"] == [] and result["side"] is None
+
+
 @pytest.mark.parametrize("kind", [k for k in PARAMS if k not in HOLDING_TYPES+INFORMATION_TYPES])
 def test_minimum_and_validation(kind):
     params = {"price": 10} if kind == "price_cross" else {}

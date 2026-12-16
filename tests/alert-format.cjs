@@ -1,6 +1,13 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {describeRule, describeValues,describeState} = require('../app/static/alert-format.js');
+test('200 day band shows the last side even when the latest close is inside',()=>{
+  const values={close:100.25,sma:100,gapPct:0.25};
+  const rule={kind:'ma200_band',enabled:true,metadata:{currency:'USD'},last_result:{side:'down',values}};
+  assert.match(describeRule(rule.kind,{}),/±1%.*반대/);
+  assert.match(describeState(rule),/하단.*100.25 USD.*100 USD.*\+0.2500%/);
+  assert.equal(describeState({...rule,enabled:false}),'');
+});
 test('conditions explain selected parameters and events without exposing JSON', () => {
   assert.match(describeRule('price_ma_cross', {period:200, average:'sma', direction:'up'}), /200거래일.*상향/);
   assert.match(describeRule('daily_change', {thresholdPct:5, direction:'both'}), /5%/);

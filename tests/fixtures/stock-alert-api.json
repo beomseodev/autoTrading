@@ -99,6 +99,12 @@
       }
     },
     {
+      "type": "ma200_band",
+      "label": "200일 SMA ±1% 이격",
+      "composable": false,
+      "defaults": {}
+    },
+    {
       "type": "all_of",
       "label": "같은 날 모든 조건 충족 (AND)",
       "composable": false,

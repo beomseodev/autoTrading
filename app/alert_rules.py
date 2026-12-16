@@ -1,4 +1,5 @@
 """Closing-bar alert contracts and deterministic, unrounded signal evaluation."""
+from decimal import Decimal
 from typing import Literal
 from math import isfinite
 import json
@@ -90,6 +91,8 @@ LABELS = dict(zip(PARAMS, ["종가와 이동평균 교차", "이동평균선 교
                          "MACD 교차", "볼린저밴드 돌파·복귀", "고점 대비 낙폭 진입"]))
 
 CORE_TYPES = tuple(PARAMS)
+PARAMS["ma200_band"] = Params
+LABELS["ma200_band"] = "200일 SMA ±1% 이격"
 
 
 class Condition(Params):
@@ -198,6 +201,8 @@ def normalize_rule(kind, params):
 
 
 def minimum_bars(kind, p):
+    if kind == "ma200_band":
+        return 201
     if kind=='relative_performance':return p['period']+2
     if kind == "retest":
         return minimum_bars(p["trigger"]["type"],p["trigger"]["params"])
@@ -213,6 +218,29 @@ def minimum_bars(kind, p):
 def average(series, period, mode):
     return (series.rolling(period).mean() if mode == "sma" else
             series.ewm(span=period, adjust=False, min_periods=period).mean())
+
+
+def ma200_band(close):
+    # Replay the anchored history so corrections and missed runs use the same last side.
+    prices = [Decimal(str(x)) for x in close]
+    total = sum(prices[:199])
+    side = None
+    for i in range(199, len(prices)):
+        total += prices[i]
+        if i >= 200:
+            total -= prices[i - 200]
+        sma = total / 200
+        previous = side
+        if prices[i] * 100 > sma * 101:
+            side = "up"
+        elif prices[i] * 100 < sma * 99:
+            side = "down"
+    changed = side != previous
+    reason = {"up": "200일선 대비 +1% 초과", "down": "200일선 대비 -1% 미만"}
+    return {"status": "signal" if changed else "no_signal", "triggers": [side] if changed else [],
+            "side": side, "reason": reason[side] if changed else "새 이격 신호 없음",
+            "values": {"close": float(prices[-1]), "sma": float(sma),
+                       "gapPct": float((prices[-1] / sma - 1) * 100)}}
 
 
 def evaluate_rule(kind, params, bars, *, state=None, session_age=None):
@@ -268,6 +296,8 @@ def evaluate_rule(kind, params, bars, *, state=None, session_age=None):
         vol = pd.to_numeric(frame["volume"], errors="raise").astype(float)
         if not close.map(lambda x: isfinite(x) and x > 0).all() or not vol.map(lambda x: isfinite(x) and x >= 0).all():
             raise ValueError("invalid bars")
+        if kind == "ma200_band":
+            return ma200_band(close)
         a, b = close, pd.Series(0., index=close.index)
         triggers = []
         if kind == "price_ma_cross":

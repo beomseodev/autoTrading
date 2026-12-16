@@ -13,6 +13,7 @@ function describeRule(kind,p) {
     holding_weight:`이 계정의 현금을 포함한 저장 총자산 중 종목 비중이 ${p.thresholdPct}%를 ${direction}한 점검일. 각 시장의 최근 확정 종가와 직전 UTC 평일 말 시점에 조회한 환율을 사용합니다. 첫 평가·보유 내역 변경·재개 시 비교 기준을 초기화합니다.`,
     relative_performance:`최근 ${p.period}거래일 가격 수익률에서 ${p.benchmark} 수익률을 뺀 차이가 ${p.thresholdPct}%p를 ${direction}한 날 (같은 시장·통화, 분할 조정·현금배당 제외)`,
     price_ma_cross:`종가가 ${ma}을 ${direction}한 날`,
+    ma200_band:'종가가 200일 단순이동평균보다 1% 초과 상승하거나 1% 초과 하락하면 알립니다. ±1% 이내에서는 직전 방향을 유지하고 반대편을 벗어나야 다시 알립니다.',
     ma_cross:`${p.shortPeriod}거래일선이 ${p.longPeriod}거래일선을 ${direction}한 날 (${p.average==='ema'?'EMA':'SMA'})`,
     price_cross:`종가가 현지 통화 ${p.price}을 ${direction}한 날`,
     daily_change:`전일 대비 ${p.direction==='down'?'하락':p.direction==='up'?'상승':'상승 또는 하락'}률이 ${p.thresholdPct}% 이상인 날`,
@@ -26,6 +27,8 @@ function describeRule(kind,p) {
   return descriptions[kind]||'지원하지 않는 조건';
 }
 function describeValues(values={},kind='',params={},currency='현지 통화') {
+  if(kind==='ma200_band' && [values.close,values.sma,values.gapPct].every(Number.isFinite))
+    return `종가 ${values.close} ${currency} · 200일 SMA ${+values.sma.toFixed(6)} ${currency} · 이격도 ${values.gapPct>0?'+':''}${values.gapPct.toFixed(4)}%`;
   values={...values};
   if(kind==='daily_change'){values.threshold=params.thresholdPct;delete values.previousThreshold;}
   if(kind==='range_breakout'){delete values.threshold;delete values.previousThreshold;}
@@ -35,6 +38,10 @@ function describeValues(values={},kind='',params={},currency='현지 통화') {
   return Object.entries(values).filter(([key,value])=>labels[key]&&Number.isFinite(value)).map(([key,value])=>`${labels[key]}: ${value.toLocaleString('ko-KR',{maximumFractionDigits:6})}${['close','previousHigh','previousLow'].includes(key)?' '+currency:unit}`).join(' · ')||'비교 수치 없음';
 }
 function describeState(rule){
+  if(rule.kind==='ma200_band' && rule.enabled && rule.last_result?.values){
+    const side={up:'상단',down:'하단'}[rule.last_result.side]||'없음';
+    return `마지막 이탈 방향 ${side} · ${describeValues(rule.last_result.values,rule.kind,rule.params,rule.metadata?.currency)}`;
+  }
   if(rule.kind!=='retest')return '';
   if(!rule.enabled)return '현재 재접근 대기 없음 · 정지 시 기존 돌파 대기를 초기화합니다.';
   const s=rule.evaluation_state;

@@ -275,7 +275,7 @@ $('confirm-watch').addEventListener('click',async()=>{
   } catch(error){fail(error);}
 });
 $('kind').addEventListener('change',()=>fields(typeInfo().defaults));
-$('template').addEventListener('change',()=>{const templates={ma200:['price_ma_cross',{}],ma50:['ma_cross',{}],change:['daily_change',{}],rsi30:['rsi_cross',{level:30,direction:'down'}],rsi70:['rsi_cross',{level:70,direction:'up'}]};const t=templates[$('template').value];if(t){resetEdit();$('kind').value=t[0];fields({...typeInfo().defaults,...t[1]});}});
+$('template').addEventListener('change',()=>{const templates={ma200band:['ma200_band',{}],ma200:['price_ma_cross',{}],ma50:['ma_cross',{}],change:['daily_change',{}],rsi30:['rsi_cross',{level:30,direction:'down'}],rsi70:['rsi_cross',{level:70,direction:'up'}]};const t=templates[$('template').value];if(t){resetEdit();$('kind').value=t[0];fields({...typeInfo().defaults,...t[1]});}});
 $('next-condition').addEventListener('click',()=>{
   if(!state.selected.size && $('symbol').value.trim() && !state.preview){$('watch-form').requestSubmit();return;}
   if(!state.selected.size && state.preview){$('confirm-watch').focus();fail(new Error('확인한 종목 추가를 눌러주세요.'));return;}

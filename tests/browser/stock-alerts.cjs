@@ -121,7 +121,13 @@ const server = http.createServer((req,res)=>{
     await run("document.getElementById('next-condition').click();document.getElementById('rule-name').value='??';document.getElementById('back-watch').click();document.getElementById('next-condition').click()");
     assert.equal(await run("document.getElementById('rule-name').value"),'??');
     await run("document.getElementById('rule-name').value='';window.submitRule=()=>{if(!document.getElementById('step-watch').hidden)document.getElementById('next-condition').click();document.getElementById('rule-form').requestSubmit();if(!document.getElementById('step-confirm').hidden)document.getElementById('confirm-rule').click();}");
-    await run("document.getElementById('kind').value='all_of';document.getElementById('kind').dispatchEvent(new Event('change'))");
+    await run("document.getElementById('template').value='ma200band';document.getElementById('template').dispatchEvent(new Event('change'));window.submitRule()");
+    await until("rules.length===1 && document.getElementById('loading').hidden");
+    assert.equal(await run("rules[0].kind"),'ma200_band');
+    assert(await run("document.getElementById('rules').textContent.includes('±1%')"));
+    await run("document.querySelectorAll('#rules button')[2].click()");
+    await until("rules.length===0 && document.getElementById('loading').hidden");
+    await run("document.getElementById('next-condition').click();document.getElementById('kind').value='all_of';document.getElementById('kind').dispatchEvent(new Event('change'))");
     assert.equal(await run("document.querySelectorAll('#params fieldset').length"),2);
     assert(await run("document.getElementById('rule-meaning').textContent.includes('그리고')"));
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

@@ -2,6 +2,19 @@ from datetime import date
 from app.services.alert_email import make_payload
 
 
+def test_ma200_band_email_has_direction_and_gap(monkeypatch):
+    from app.alert_rules import evaluate_rule
+    monkeypatch.setenv('ALERT_UNSUBSCRIBE_SECRET','test-unsubscribe-secret-more-than-32-chars')
+    monkeypatch.setenv('ALERT_EMAIL_FROM','alerts@example.com')
+    bars = [{"close": x, "volume": 1} for x in [100] * 200 + [98]]
+    result = evaluate_rule('ma200_band', {}, bars)
+    event = {'session_date':date(2026,10,23),'trigger_kind':'down',
+             'payload':{'symbol':'QQQM','currency':'USD','kind':'ma200_band','result':result}}
+    email = make_payload({'id':'test','email':'user@example.com','unsubscribe_version':1},date(2026,10,26),[event])['text']
+    assert 'QQQM' in email and '-1% 미만' in email and '200일 SMA 99.99 USD' in email
+    assert '이격도 -1.9902%' in email
+
+
 def test_technical_email_explains_values_parameters_and_combined_conditions(monkeypatch):
     monkeypatch.setenv('ALERT_UNSUBSCRIBE_SECRET','test-unsubscribe-secret-more-than-32-chars')
     monkeypatch.setenv('ALERT_EMAIL_FROM','alerts@example.com')

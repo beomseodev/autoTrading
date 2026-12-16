@@ -56,6 +56,12 @@ def make_payload(user, day, events, deferred=0, legacy=None, test=False,frequenc
             lines.extend([f"{payload['symbol']} · {payload['label']} · {info['title']}",info['details'],'출처: '+info['sourceUrl'],''])
             continue
         direction = {"up": "상향", "down": "하향", "volume": "거래량 급증", "drawdown": "낙폭 진입",'all':'같은 거래일의 모든 조건 충족','retest':'고정 가격 재접근'}.get(event["trigger_kind"], event["trigger_kind"])
+        if payload.get('kind') == 'ma200_band':
+            v = payload['result']['values']
+            lines.extend([("지연 확인: " if payload.get("delayed") else "") +
+                          f"{payload['symbol']} · {event['session_date']} · {payload['result']['reason']}",
+                          f"종가 {v['close']:.6g} {payload['currency']} · 200일 SMA {v['sma']:.6g} {payload['currency']} · 이격도 {v['gapPct']:+.4f}%", ""])
+            continue
         if payload.get('kind') in ('holding_return','holding_weight'):
             p,v=payload['params'],payload['result']['values']
             lines.extend([f"{payload['symbol']} · {event['session_date']} 점검 · {payload['label']}",
